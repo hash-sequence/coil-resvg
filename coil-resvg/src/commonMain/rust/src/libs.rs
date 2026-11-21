@@ -1,7 +1,7 @@
 use std::sync::{Arc, OnceLock};
 use tiny_skia::Pixmap;
 
-uniffi::setup_scaffolding!();
+mod ffi;
 
 static FONTDB_WITH_FONTS: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
 
@@ -64,26 +64,23 @@ fn get_fontdb_with_fonts() -> Arc<fontdb::Database> {
         .clone()
 }
 
-#[derive(uniffi::Record)]
 pub struct SvgSize {
     pub width: f32,
     pub height: f32,
 }
 
-#[derive(uniffi::Record)]
 pub struct SvgRenderResult {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
 }
 
-#[derive(uniffi::Record)]
 pub struct SvgRenderResultWithCache {
     pub image: SvgRenderResult,
     pub png: Option<Vec<u8>>,
 }
 
-#[derive(Debug, uniffi::Error, thiserror::Error)]
+#[derive(Debug, thiserror::Error)]
 pub enum SvgError {
     #[error("Failed to parse SVG: {msg}")]
     ParseError { msg: String },
@@ -91,14 +88,11 @@ pub enum SvgError {
     RenderError { msg: String },
 }
 
-#[derive(uniffi::Object)]
 pub struct SvgRenderer {
     tree: usvg::Tree,
 }
 
-#[uniffi::export]
 impl SvgRenderer {
-    #[uniffi::constructor]
     pub fn from_data(svg_data: Vec<u8>) -> Result<Self, SvgError> {
         let svg_str = String::from_utf8(svg_data).map_err(|e| SvgError::ParseError {
             msg: format!("Invalid UTF-8 data: {}", e),
@@ -110,8 +104,10 @@ impl SvgRenderer {
             get_empty_fontdb()
         };
 
-        let mut options = usvg::Options::default();
-        options.fontdb = fontdb;
+        let options = usvg::Options {
+            fontdb,
+            ..usvg::Options::default()
+        };
 
         let tree = usvg::Tree::from_str(&svg_str, &options).map_err(|e| SvgError::ParseError {
             msg: format!("SVG parse failed: {}", e),
@@ -195,7 +191,6 @@ fn into_render_result(pixmap: Pixmap) -> SvgRenderResult {
     }
 }
 
-#[uniffi::export]
 pub fn render_svg(svg_data: Vec<u8>, width: u32, height: u32) -> Result<SvgRenderResult, SvgError> {
     let renderer = SvgRenderer::from_data(svg_data)?;
     renderer.render(width, height)

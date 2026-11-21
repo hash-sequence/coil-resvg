@@ -33,32 +33,32 @@ internal actual suspend fun renderSvgImageWithCache(
     encodePng: Boolean,
 ): RenderedSvgImage =
     withContext(Dispatchers.Default) {
-        val renderer = SvgRenderer.fromData(svgBytes)
+        SvgRenderer.fromData(svgBytes).use { renderer ->
+            val svgSize = renderer.getSize()
+            val renderSize = computeSvgRenderSize(svgSize.width, svgSize.height, options)
 
-        val svgSize = renderer.getSize()
-        val renderSize = computeSvgRenderSize(svgSize.width, svgSize.height, options)
-
-        val rendered = renderer.renderWithCache(
-            renderSize.width.toUInt(), renderSize.height.toUInt(), encodePng,
-        )
-        val result = rendered.image
-
-        val imageInfo = ImageInfo(
-            width = renderSize.width,
-            height = renderSize.height,
-            colorInfo = org.jetbrains.skia.ColorInfo(
-                colorType = org.jetbrains.skia.ColorType.RGBA_8888,
-                alphaType = ColorAlphaType.PREMUL,
-                colorSpace = null
+            val rendered = renderer.renderWithCache(
+                renderSize.width.toUInt(), renderSize.height.toUInt(), encodePng,
             )
-        )
+            val result = rendered.image
 
-        val bitmap = Bitmap()
-        bitmap.installPixels(imageInfo, result.pixels, renderSize.width * 4)
-        bitmap.setImmutable()
+            val imageInfo = ImageInfo(
+                width = renderSize.width,
+                height = renderSize.height,
+                colorInfo = org.jetbrains.skia.ColorInfo(
+                    colorType = org.jetbrains.skia.ColorType.RGBA_8888,
+                    alphaType = ColorAlphaType.PREMUL,
+                    colorSpace = null
+                )
+            )
 
-        RenderedSvgImage(
-            decodeResult = DecodeResult(image = bitmap.asImage(), isSampled = true),
-            pngBytes = rendered.png,
-        )
+            val bitmap = Bitmap()
+            bitmap.installPixels(imageInfo, result.pixels, renderSize.width * 4)
+            bitmap.setImmutable()
+
+            RenderedSvgImage(
+                decodeResult = DecodeResult(image = bitmap.asImage(), isSampled = true),
+                pngBytes = rendered.png,
+            )
+        }
     }

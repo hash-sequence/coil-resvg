@@ -36,3 +36,4 @@ plugins {
 
 include(":composeApp")
 include(":coil-resvg")
+include(":androidApp")

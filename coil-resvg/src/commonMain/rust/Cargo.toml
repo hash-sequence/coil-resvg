@@ -7,7 +7,6 @@ edition = "2021"
 resvg = "0.48.1"
 usvg = "0.48.1"
 tiny-skia = { version = "0.12", features = ["png-format"] }
-uniffi = "0.29"
 thiserror = "2.0"
 fontdb = "0.24"
 
