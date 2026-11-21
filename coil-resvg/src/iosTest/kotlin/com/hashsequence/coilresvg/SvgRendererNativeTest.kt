@@ -39,6 +39,10 @@ class SvgRendererNativeTest {
             override fun getSize() = SvgSize(3f, 1f)
         }
         assertEquals(SvgSize(3f, 1f), fake.getSize())
-        (fake as Disposable).destroy()
+        (fake as Disposable).apply {
+            destroy()
+            close()
+            destroy()
+        }
     }
 }

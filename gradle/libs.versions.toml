@@ -12,7 +12,6 @@ composeHotReload = "1.0.0"
 composeMultiplatform = "1.12.0"
 kotlin = "2.4.10"
 material3 = "1.9.0"
-jna = "5.18.1"
 atomicfu = "0.33.0"
 vanniktechPublish = "0.36.0"
 
@@ -21,7 +20,6 @@ androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
-jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 compose-uiTooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }

@@ -33,7 +33,7 @@ fun registerRustBuild(name: String, rustTargets: List<String>, outputLayout: Str
         outputDirectory.set(layout.buildDirectory.dir("generated/rust/$name"))
     }
 
-val buildJvmRust = registerRustBuild("buildJvmRust", desktopRustTargets, "jna")
+val buildJvmRust = registerRustBuild("buildJvmRust", desktopRustTargets, "jvm")
 val buildAndroidRust = registerRustBuild("buildAndroidRust", listOf(
     "armv7-linux-androideabi", "aarch64-linux-android", "x86_64-linux-android",
 ), "android")
@@ -110,21 +110,18 @@ kotlin {
         }
         commonTest.dependencies { implementation(kotlin("test")) }
         val rustMain = create("rustMain") { dependsOn(commonMain.get()) }
-        val jnaMain = create("jnaMain") {
+        val jniMain = create("jniMain") {
             dependsOn(rustMain)
-            dependencies { compileOnly(libs.jna) }
         }
         androidMain {
-            dependsOn(jnaMain)
+            dependsOn(jniMain)
             dependencies {
                 implementation(libs.androidx.core.ktx)
-                implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
             }
         }
         jvmMain {
-            dependsOn(jnaMain)
+            dependsOn(jniMain)
             resources.srcDir(buildJvmRust.flatMap { it.outputDirectory })
-            dependencies { implementation(libs.jna) }
         }
         if (hostOs.contains("mac")) {
             iosMain { dependsOn(rustMain) }

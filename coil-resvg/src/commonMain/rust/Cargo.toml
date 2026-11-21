@@ -10,6 +10,9 @@ tiny-skia = { version = "0.12", features = ["png-format"] }
 thiserror = "2.0"
 fontdb = "0.24"
 
+[target.'cfg(any(target_os = "android", target_os = "macos", target_os = "linux", target_os = "windows"))'.dependencies]
+jni = { version = "0.21.1", default-features = false }
+
 [profile.dev]
 opt-level = 3
 

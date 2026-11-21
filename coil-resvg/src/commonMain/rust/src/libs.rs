@@ -2,6 +2,13 @@ use std::sync::{Arc, OnceLock};
 use tiny_skia::Pixmap;
 
 mod ffi;
+#[cfg(any(
+    target_os = "android",
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "windows"
+))]
+mod jni_bridge;
 
 static FONTDB_WITH_FONTS: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
 

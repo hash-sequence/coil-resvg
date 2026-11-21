@@ -57,9 +57,7 @@ expect open class SvgRenderer : Disposable, SvgRendererInterface {
     constructor(noPointer: NoPointer)
 
     override fun getSize(): SvgSize
-    @Throws(SvgException::class)
     override fun render(width: UInt, height: UInt): SvgRenderResult
-    @Throws(SvgException::class)
     override fun renderWithCache(width: UInt, height: UInt, encodePng: Boolean): SvgRenderResultWithCache
     override fun destroy()
     override fun close()

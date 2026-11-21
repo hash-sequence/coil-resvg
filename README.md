@@ -125,24 +125,19 @@ To disable it, use `ResvgDecoder.Factory(diskCacheEnabled = false)`.
 
 ## How It Works
 
-The library uses [resvg](https://github.com/linebender/resvg) + [tiny-skia](https://github.com/linebender/tiny-skia) compiled as a native Rust library. usvg parses the SVG into a reusable render tree, and resvg produces premultiplied RGBA pixels and an optional PNG. A small C ABI connects it to Kotlin through JNA on Android/JVM and Kotlin/Native cinterop on iOS. Rust owns and frees the renderer, pixel buffers, PNG buffers, and error messages; the Kotlin adapters copy returned bytes before releasing the native results. JS and Wasm continue to use the browser's SVG renderer.
+The library uses [resvg](https://github.com/linebender/resvg) + [tiny-skia](https://github.com/linebender/tiny-skia) compiled as a native Rust library. usvg parses the SVG into a reusable render tree, and resvg produces premultiplied RGBA pixels and an optional PNG. JNI connects Android/JVM to Rust; iOS uses a small C ABI through Kotlin/Native cinterop. Rust owns native renderers and render buffers, and the Kotlin adapters copy returned bytes before releasing the native results. JS and Wasm continue to use the browser's SVG renderer.
+
+Native-pointer constructors and getters are no longer public; create renderers with `SvgRenderer.fromData(svgData)` and release them with `use` or `close`.
 
 ## Building
 
-The toolchain follows the Coil **3.6.3** release: Kotlin **2.4.10**, AGP **9.4.0**, Gradle **9.7.1**, and Compose Multiplatform **1.12.0**. The sample uses the stable Material3 **1.9.0** release. Use JDK **21** (as in Coil's CI), Rust stable, and Android NDK **28.0.13004108**. Android compile SDK is **37**; the minimum Android version remains API **23**.
-
-Coil does not pin an Xcode minor version; its CI uses `macos-26`. This project pins **Xcode 26.6** in CI, matching that runner image's current default. Select that installation with `DEVELOPER_DIR` when building locally. iOS supports device ARM64 and simulator ARM64; `iosX64` was removed upstream in Coil 3.5.0.
+Building from source requires JDK 21 and Rust stable. Android builds also require the Android SDK/NDK; iOS builds require macOS with Xcode. Toolchain versions are configured in the [version catalog](gradle/libs.versions.toml), [Gradle wrapper](gradle/wrapper/gradle-wrapper.properties), and [publishing workflow](.github/workflows/publish.yml).
 
 ```sh
-./gradlew :coil-resvg:jvmTest :androidApp:assembleDebug
-./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
+./gradlew :coil-resvg:jvmTest
+./gradlew :coil-resvg:bundleAndroidMainAar
+./gradlew :coil-resvg:publishToMavenLocal
 ```
-
-The standalone `androidApp` module contains the Android application entry point; `composeApp` contains shared sample UI. The library and shared sample use the Android KMP library plugin without legacy AGP compatibility flags.
-
-The `BuildRustLibrary` Gradle task invokes Cargo, installs missing Rust targets, and copies the artifacts without a Python dependency. Android libraries are packaged under AAR `jni/<abi>`, iOS static libraries are embedded in the cinterop KLIB, and desktop libraries use JNA's platform resource directories inside the JVM JAR. JVM builds include only the host platform by default; publishing CI uses `-Prust.allDesktopTargets=true` to include macOS ARM64/x64, Linux ARM64/x64, and Windows x64. Cross linkers for Linux and Windows are configured by the publishing workflow.
-
-Rust tasks always consult Cargo, whose incremental build tracks the Rust toolchain, `RUSTFLAGS`, and Cargo configuration. Unchanged native code is reused; iOS cinterop reruns when the embedded static library changes. The NDK version is defined in `gradle/libs.versions.toml` and shared by the Android sample, Rust tasks, and publishing workflow. Rust tasks prefer that version under the configured Android SDK; `ANDROID_NDK_HOME` is a fallback for a standalone NDK and must match the pinned version.
 
 ## License
 

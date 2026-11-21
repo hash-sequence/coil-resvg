@@ -9,14 +9,13 @@ import kotlinx.cinterop.*
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.native.ref.createCleaner
+import kotlin.concurrent.Volatile
 
 actual open class SvgRenderer private constructor(private val resource: RendererResource) : Disposable, SvgRendererInterface {
-    constructor(pointer: CPointer<out CPointed>) : this(RendererResource(pointer.reinterpret()))
     actual constructor(noPointer: NoPointer) : this(RendererResource(null))
 
     @Suppress("unused")
-    private val cleaner = createCleaner(resource, RendererResource::close)
-    protected val pointer: CPointer<out CPointed>? get() = resource.handle
+    private val cleaner = if (resource.handle != null) createCleaner(resource, RendererResource::close) else null
 
     actual override fun getSize(): SvgSize = synchronized(resource.lock) {
         memScoped {
@@ -27,10 +26,9 @@ actual open class SvgRenderer private constructor(private val resource: Renderer
         }
     }
 
-    @Throws(SvgException::class)
+    // Inherit the interface's @Throws filter across the shared iOS metadata boundary.
     actual override fun render(width: UInt, height: UInt): SvgRenderResult = renderWithCache(width, height, false).image
 
-    @Throws(SvgException::class)
     actual override fun renderWithCache(width: UInt, height: UInt, encodePng: Boolean): SvgRenderResultWithCache = synchronized(resource.lock) {
         memScoped {
             val error = alloc<CPointerVar<ByteVar>>()
@@ -67,17 +65,18 @@ actual open class SvgRenderer private constructor(private val resource: Renderer
                     svgData.size.toULong(), error.ptr,
                 )
             } ?: throw SvgException.ParseException(nativeError(error.value).removePrefix("Failed to parse SVG: "))
-            SvgRenderer(renderer)
+            SvgRenderer(RendererResource(renderer))
         }
     }
 }
 
-private class RendererResource(var handle: CPointer<CoilResvgRenderer>?) {
+private class RendererResource(@Volatile var handle: CPointer<CoilResvgRenderer>?) {
     val lock = SynchronizedObject()
 
-    fun close() = synchronized(lock) {
-        handle?.let(::coil_resvg_renderer_free)
+    fun close(): Unit = synchronized(lock) {
+        val owned = handle
         handle = null
+        owned?.let(::coil_resvg_renderer_free)
     }
 }
 

@@ -82,7 +82,7 @@ abstract class BuildRustLibrary : DefaultTask() {
                     environment["RUSTFLAGS"] = (System.getenv("RUSTFLAGS") ?: "") + " -C link-arg=-Wl,-z,max-page-size=16384"
                     abi to "libresvg_core.so"
                 }
-                "jna" -> jnaTargets.getValue(target)
+                "jvm" -> jvmTargets.getValue(target)
                 "static" -> {
                     environment["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
                     "" to "libresvg_core.a"
@@ -129,7 +129,7 @@ abstract class BuildRustLibrary : DefaultTask() {
             "aarch64-linux-android" to ("arm64-v8a" to "aarch64-linux-android"),
             "x86_64-linux-android" to ("x86_64" to "x86_64-linux-android"),
         )
-        val jnaTargets = mapOf(
+        val jvmTargets = mapOf(
             "aarch64-apple-darwin" to ("darwin-aarch64" to "libresvg_core.dylib"),
             "x86_64-apple-darwin" to ("darwin-x86-64" to "libresvg_core.dylib"),
             "x86_64-unknown-linux-gnu" to ("linux-x86-64" to "libresvg_core.so"),

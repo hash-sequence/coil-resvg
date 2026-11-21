@@ -1,16 +1,18 @@
 package com.hashsequence.coilresvg
 
+import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import org.jetbrains.skia.Image as SkiaImage
 
-class SvgRendererJnaTest {
+class SvgRendererJniTest {
     @Test
-    fun `JNA loads the packaged library and copies pixels before freeing the native result`() {
+    fun `JNI loads the packaged library and copies pixels before freeing the native result`() {
         val rendered = SvgRenderer.fromData(SVG).use { renderer ->
             assertEquals(SvgSize(2f, 1f), renderer.getSize())
             renderer.renderWithCache(0u, 0u, true)
@@ -75,12 +77,28 @@ class SvgRendererJnaTest {
         }
         assertEquals(SvgSize(4f, 2f), fake.getSize())
         assertEquals(3u, fake.render(3u, 2u).width)
-        (fake as Disposable).destroy()
+        (fake as Disposable).apply {
+            destroy()
+            close()
+            destroy()
+        }
 
         val renderer = SvgRenderer.fromData(SVG)
         renderer.destroy()
         renderer.close()
         assertFailsWith<IllegalStateException> { renderer.render(2u, 1u) }
+    }
+
+    @Test
+    fun `consumer API exposes neither raw handle construction nor pointer getters`() {
+        val type = SvgRenderer::class.java
+        val constructors = type.constructors.filterNot { it.isSynthetic }
+        assertEquals(listOf(listOf(NoPointer::class.java)), constructors.map { it.parameterTypes.toList() })
+        assertFalse(type.declaredMethods.any {
+            it.name == "getPointer" && (Modifier.isPublic(it.modifiers) || Modifier.isProtected(it.modifiers))
+        })
+        val bridge = Class.forName("com.hashsequence.coilresvg.ResvgNative", false, type.classLoader)
+        assertFalse(Modifier.isPublic(bridge.modifiers))
     }
 
     private companion object {
