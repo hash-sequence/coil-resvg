@@ -1,11 +1,11 @@
 [package]
 name = "resvg-core"
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 
 [dependencies]
-resvg = "0.48.1"
-usvg = "0.48.1"
+resvg = "0.51.0"
+usvg = "0.51.0"
 tiny-skia = { version = "0.12", features = ["png-format"] }
 thiserror = "2.0"
 fontdb = "0.24"

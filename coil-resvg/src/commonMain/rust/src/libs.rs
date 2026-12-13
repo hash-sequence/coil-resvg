@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::LazyLock;
 use tiny_skia::Pixmap;
 
 mod ffi;
@@ -10,65 +10,34 @@ mod ffi;
 ))]
 mod jni_bridge;
 
-static FONTDB_WITH_FONTS: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
+// FontdbResolver loads the database only when text first needs a font.
+static FONT_RESOLVER: LazyLock<usvg::FontdbResolver> =
+    LazyLock::new(|| usvg::FontdbResolver::new(load_fontdb));
 
-static FONTDB_EMPTY: OnceLock<Arc<fontdb::Database>> = OnceLock::new();
+fn load_fontdb() -> fontdb::Database {
+    let mut fontdb = fontdb::Database::new();
 
-fn svg_has_text(svg_str: &str) -> bool {
-    const KEYWORDS: &[&str] = &[
-        "<text",
-        ":text",
-        "<tspan",
-        ":tspan",
-        "<foreignObject",
-        ":foreignObject",
-        "<altGlyph",
-        ":altGlyph",
-    ];
+    #[cfg(target_os = "android")]
+    {
+        fontdb.load_fonts_dir("/system/fonts");
+        fontdb.set_sans_serif_family("Roboto");
+        fontdb.set_serif_family("Noto Serif");
+        fontdb.set_cursive_family("Dancing Script");
+        fontdb.set_fantasy_family("Noto Serif");
+        fontdb.set_monospace_family("Droid Sans Mono");
+    }
 
-    KEYWORDS.iter().any(|&k| svg_str.contains(k))
-}
+    #[cfg(not(target_os = "android"))]
+    fontdb.load_system_fonts();
 
-fn get_empty_fontdb() -> Arc<fontdb::Database> {
-    FONTDB_EMPTY
-        .get_or_init(|| Arc::new(fontdb::Database::new()))
-        .clone()
-}
+    #[cfg(target_os = "ios")]
+    {
+        fontdb.set_sans_serif_family("Helvetica Neue");
+        fontdb.set_monospace_family("Menlo");
+        fontdb.set_cursive_family("Snell Roundhand");
+    }
 
-fn get_fontdb_with_fonts() -> Arc<fontdb::Database> {
-    FONTDB_WITH_FONTS
-        .get_or_init(|| {
-            let mut fontdb = fontdb::Database::new();
-
-            #[cfg(target_os = "android")]
-            {
-                fontdb.load_fonts_dir("/system/fonts");
-                fontdb.set_sans_serif_family("Roboto");
-                fontdb.set_serif_family("Noto Serif");
-                fontdb.set_cursive_family("Roboto");
-                fontdb.set_fantasy_family("Roboto");
-                fontdb.set_monospace_family("Roboto Mono");
-            }
-
-            #[cfg(target_os = "ios")]
-            {
-                fontdb.load_fonts_dir("/System/Library/Fonts");
-                fontdb.load_fonts_dir("/System/Library/Fonts/Core");
-                fontdb.set_sans_serif_family("Helvetica Neue");
-                fontdb.set_serif_family("Times New Roman");
-                fontdb.set_monospace_family("Menlo");
-                fontdb.set_cursive_family("Snell Roundhand");
-                fontdb.set_fantasy_family("Papyrus");
-            }
-
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            {
-                fontdb.load_system_fonts();
-            }
-
-            Arc::new(fontdb)
-        })
-        .clone()
+    fontdb
 }
 
 pub struct SvgSize {
@@ -105,20 +74,17 @@ impl SvgRenderer {
             msg: format!("Invalid UTF-8 data: {}", e),
         })?;
 
-        let fontdb = if svg_has_text(&svg_str) {
-            get_fontdb_with_fonts()
-        } else {
-            get_empty_fontdb()
+        let resolvers = usvg::Resolvers {
+            font: &*FONT_RESOLVER,
+            ..usvg::Resolvers::default()
         };
 
-        let options = usvg::Options {
-            fontdb,
-            ..usvg::Options::default()
-        };
-
-        let tree = usvg::Tree::from_str(&svg_str, &options).map_err(|e| SvgError::ParseError {
-            msg: format!("SVG parse failed: {}", e),
-        })?;
+        let tree =
+            usvg::Tree::from_str(&svg_str, &usvg::Options::default(), &resolvers).map_err(|e| {
+                SvgError::ParseError {
+                    msg: format!("SVG parse failed: {}", e),
+                }
+            })?;
 
         Ok(Self { tree })
     }

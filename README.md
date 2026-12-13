@@ -56,7 +56,7 @@ Add the dependency to your `build.gradle.kts`:
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("com.hashsequence:coil-resvg:1.2.0")
+    implementation("com.hashsequence:coil-resvg:1.3.0")
 }
 ```
 
@@ -66,7 +66,7 @@ For Kotlin Multiplatform projects, add it to `commonMain`:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.hashsequence:coil-resvg:1.2.0")
+            implementation("com.hashsequence:coil-resvg:1.3.0")
         }
     }
 }

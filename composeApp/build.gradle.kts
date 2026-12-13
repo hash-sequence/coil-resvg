@@ -45,9 +45,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // Use remote Maven repository for testing
-            // implementation("com.hashsequence:coil-resvg:1.2.0")
+            // implementation("com.hashsequence:coil-resvg:1.3.0")
             // Use local Maven repository for testing
-            // implementation("com.hashsequence:coil-resvg:1.2.0-LOCAL")
+            // implementation("com.hashsequence:coil-resvg:1.3.0-LOCAL")
             // Use project dependency for development
             implementation(projects.coilResvg)
             implementation(libs.compose.runtime)
